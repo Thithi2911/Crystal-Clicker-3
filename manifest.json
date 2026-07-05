@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Crystal Clicker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#0b2d6b;
+    --sky-bot:#3d7fd6;
+    --gold:#ffce4a;
+    --gold-dark:#c98a1f;
+    --crystal:#4fc3f7;
+    --crystal-deep:#1a6fb0;
+    --stone:#8d8268;
+    --ink:#1b2a4a;
+    --panel:#0e2150e6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;font-family:'Trebuchet MS',Verdana,sans-serif;overflow:hidden;}
+  body{
+    background:radial-gradient(circle at 50% 20%,var(--sky-bot),var(--sky-top) 80%);
+    color:#fff;
+    user-select:none;
+  }
+  #game{position:relative;width:100%;height:100%;display:flex;flex-direction:row;}
+  #main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%;}
+
+  /* ── MOBILE DRAWER TOGGLE ── */
+  #drawerToggle{
+    display:none;
+    position:fixed;
+    bottom:70px;
+    right:12px;
+    z-index:300;
+    width:52px;height:52px;
+    border-radius:50%;
+    border:2px solid var(--gold);
+    background:linear-gradient(180deg,#2a1f06,#0e1f44);
+    color:var(--gold);
+    font-size:22px;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,.5);
+    align-items:center;
+    justify-content:center;
+  }
+
+  /* ── MOBILE LAYOUT ── */
+  @media (max-width:700px){
+    #game{flex-direction:column;}
+    #main{height:auto;flex:1;overflow:hidden;}
+
+    #title{margin-top:8px;font-size:clamp(18px,7vw,28px);}
+    #title span{font-size:.5em;}
+
+    #stats{font-size:11px;gap:6px 10px;padding:4px 10px;margin-top:4px;}
+
+    #clickBarWrap{width:90vw;margin:4px auto 0;}
+
+    #platform{width:min(54vw,220px);height:min(54vw,220px);}
+
+    #clickArea{flex:1;min-height:0;}
+
+    #evoBadge{font-size:11px;padding:3px 8px;}
+
+    /* Side panel becomes a slide-up drawer */
+    #sidePanel{
+      position:fixed;
+      bottom:0; left:0; right:0;
+      width:100% !important;
+      max-width:100% !important;
+      min-width:unset !important;
+      height:70vh;
+      border-left:none;
+      border-top:3px solid var(--gold);
+      border-radius:18px 18px 0 0;
+      transform:translateY(100%);
+      transition:transform .3s ease;
+      z-index:200;
+    }
+    #sidePanel.open{transform:translateY(0);}
+
+    #drawerToggle{display:flex;}
+
+    #resetBtn{bottom:14px;right:8px;}
+
+    .item{padding:6px 8px;}
+    .item .name{font-size:12px;}
+    .item .desc{font-size:10px;}
+    .item .cost{font-size:11px;}
+    .item .lvlNum{font-size:28px;}
+
+    #qtyBtn{padding:7px;font-size:12px;}
+    #skinsBtn,#achBtn,#dailyBtn,#prestigeShopBtn{padding:7px;font-size:12px;margin:0 8px 8px;}
+    #rebirthWrap{padding:8px;}
+    #rebirthBtn{font-size:13px;padding:8px;}
+
+    .floatNum{font-size:18px;}
+  }
+
+  /* Title */
+  #title{
+    margin-top:14px;
+    text-align:center;
+    font-family:'Fredoka One', 'Trebuchet MS', cursive;
+    font-size:clamp(22px,5vw,40px);
+    font-weight:400;
+    letter-spacing:1px;
+    -webkit-text-stroke:2px #3a1f00;
+    color:var(--gold);
+    text-shadow:0 4px 0 #8a5400, 0 6px 10px rgba(0,0,0,.5);
+  }
+  #title span{
+    display:block;
+    font-size:.55em;
+    color:#aee9ff;
+    -webkit-text-stroke:1.5px #02335a;
+    text-shadow:0 3px 0 #0a4a86,0 5px 8px rgba(0,0,0,.5);
+  }
+
+  /* stats bar */
+  #stats{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:10px 14px;
+    margin-top:6px;
+    font-size:13px;
+    background:var(--panel);
+    padding:6px 14px;
+    border-radius:20px;
+    border:2px solid #ffce4a55;
+  }
+  #stats b{color:var(--gold);}
+
+  /* click area */
+  #clickArea{
+    flex:1;
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+  #platform{
+    position:relative;
+    width:min(80vw,460px);
+    height:min(80vw,460px);
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 45%, #1d3a63 0%, #16294a 60%, transparent 62%),
+      repeating-conic-gradient(from 0deg, #9c8e6e 0deg 10deg, #8a7d5e 10deg 20deg);
+    box-shadow:0 20px 40px rgba(0,0,0,.5), inset 0 0 30px #00000088;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  #glow{
+    position:absolute;
+    width:140%;
+    height:140%;
+    background:radial-gradient(circle, #fff6c8aa 0%, transparent 65%);
+    pointer-events:none;
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:.55;transform:scale(1);}
+    50%{opacity:.9;transform:scale(1.08);}
+  }
+  #crystal{
+    position:relative;
+    cursor:pointer;
+    width:52%;
+    height:auto;
+    filter:drop-shadow(0 10px 18px rgba(0,0,0,.45));
+    transition:transform .08s ease;
+    z-index:2;
+  }
+  #crystal:active{transform:scale(.92) rotate(-2deg);}
+  #crystal.bump{animation:bump .18s ease;}
+  @keyframes bump{
+    0%{transform:scale(1);}
+    40%{transform:scale(.9) rotate(2deg);}
+    100%{transform:scale(1);}
+  }
+
+  .floatNum{
+    position:absolute;
+    left:50%;
+    top:30%;
+    transform:translate(-50%,0);
+    font-weight:900;
+    font-size:22px;
+    color:var(--gold);
+    -webkit-text-stroke:1px #5a3600;
+    pointer-events:none;
+    animation:floatUp 0.9s ease-out forwards;
+    z-index:5;
+  }
+  @keyframes floatUp{
+    0%{opacity:1;transform:translate(-50%,0) scale(.8);}
+    100%{opacity:0;transform:translate(-50%,-80px) scale(1.2);}
+  }
+
+  /* click multiplier bar */
+  #clickBarWrap{
+    width:min(80vw,460px);
+    margin:8px auto 0;
+  }
+  #clickBarTrack{
+    position:relative;
+    height:14px;
+    border-radius:8px;
+    background:#0e2148;
+    border:2px solid #ffce4a55;
+    overflow:hidden;
+  }
+  #clickBarFill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#ffce4a,#ff8a00);
+    transition:width .12s ease;
+  }
+  #clickBarTrack.active{
+    border-color:#ffe07a;
+    box-shadow:0 0 12px #ffce4aaa;
+    animation:barGlow .6s ease-in-out infinite alternate;
+  }
+  @keyframes barGlow{
+    0%{box-shadow:0 0 6px #ffce4a88;}
+    100%{box-shadow:0 0 16px #ffe07aee;}
+  }
+  #clickBarLabel{
+    text-align:center;
+    font-size:11px;
+    color:#cdeeff;
+    margin-top:3px;
+    font-weight:700;
+  }
+  #clickBarLabel.activeLabel{color:var(--gold);}
+
+  /* corner stat widgets */
+  #playtimeCorner, #streakCorner{
+    position:absolute;
+    bottom:14px;
+    background:var(--panel);
+    border:2px solid #ffce4a55;
+    border-radius:12px;
+    padding:6px 12px;
+    font-size:12px;
+    color:#cdeeff;
+    font-weight:700;
+    text-align:center;
+    line-height:1.4;
+    pointer-events:none;
+  }
+  #playtimeCorner{ left:14px; }
+  #streakCorner{ right:14px; }
+  #playtimeCorner span{ font-size:18px; color:#ffd24a; font-weight:900; display:block; }
+  #streakCorner span{ font-size:18px; color:#ff9057; font-weight:900; display:block; }
+
+  /* evolution badge */
+  #evoBadge{
+    position:absolute;
+    top:8px;
+    background:var(--panel);
+    border:2px solid var(--gold);
+    border-radius:14px;
+    padding:4px 12px;
+    font-size:13px;
+    color:var(--gold);
+    font-weight:bold;
+  }
+
+  /* side panel */
+  #sidePanel{
+    width:260px;
+    min-width:200px;
+    max-width:30vw;
+    height:100%;
+    min-height:0;
+    background:linear-gradient(180deg,#0b1f44,#081530);
+    border-left:3px solid var(--gold);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  #sidePanelTitle{
+    text-align:center;
+    padding:10px 8px 4px;
+    font-weight:900;
+    color:var(--gold);
+    font-size:16px;
+    letter-spacing:.5px;
+    border-bottom:1px solid #ffce4a33;
+  }
+  /* quantity selector */
+  #qtyWrap{
+    position:relative;
+    margin:8px 10px 0;
+  }
+  #qtyBtn{
+    width:100%;
+    padding:8px;
+    border-radius:10px;
+    border:2px solid var(--gold);
+    background:linear-gradient(180deg,#2a1f06,#1a1304);
+    color:var(--gold);
+    font-weight:800;
+    font-size:13px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  #qtyBtn:hover{filter:brightness(1.15);}
+  #qtyBtn .arrow{font-size:10px;transition:transform .15s;}
+  #qtyWrap.open #qtyBtn .arrow{transform:rotate(180deg);}
+  #qtyDropdown{
+    position:absolute;
+    top:calc(100% + 4px);
+    left:0;
+    right:0;
+    background:#0e2148;
+    border:2px solid var(--gold);
+    border-radius:10px;
+    overflow:hidden;
+    display:none;
+    z-index:50;
+    box-shadow:0 8px 20px rgba(0,0,0,.5);
+  }
+  #qtyWrap.open #qtyDropdown{display:block;}
+  .qtyOption{
+    padding:8px 10px;
+    font-size:13px;
+    font-weight:700;
+    color:#fff;
+    cursor:pointer;
+    text-align:center;
+  }
+  .qtyOption:hover{background:#ffce4a33;}
+  .qtyOption.selected{background:var(--gold);color:#3a1f00;}
+  #shop{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .item{
+    position:relative;
+    flex-shrink:0;
+    background:#13284fdd;
+    border:1px solid #3a5fa0;
+    border-radius:10px;
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    cursor:pointer;
+    overflow:hidden;
+    transition:transform .1s, background .1s;
+  }
+  .item:hover:not(.disabled){transform:translateY(-2px);background:#1c3766dd;}
+  .item.disabled{opacity:.45;cursor:not-allowed;}
+  .item .name{font-weight:bold;font-size:13px;color:#fff;}
+  .item .desc{font-size:11px;color:#b7c6e6;}
+  .item .cost{font-size:12px;color:var(--gold);font-weight:bold;}
+  .item .lvlNum{
+    position:absolute;
+    right:6px;
+    bottom:-6px;
+    font-size:38px;
+    font-weight:900;
+    color:#ffffff;
+    opacity:.12;
+    line-height:1;
+    pointer-events:none;
+    user-select:none;
+  }
+
+  /* rebirth */
+  #rebirthWrap{
+    padding:12px;
+    border-top:3px solid var(--gold);
+    background:#081530;
+  }
+  #rebirthInfo{
+    font-size:11px;
+    color:#cdd8f0;
+    text-align:center;
+    margin-bottom:6px;
+  }
+  #rebirthInfo b{color:#ffb3f0;}
+  #rebirthBtn{
+    width:100%;
+    padding:10px;
+    border-radius:12px;
+    border:2px solid #ffb3f0;
+    background:linear-gradient(180deg,#7a1f8a,#3d0d4d);
+    color:#ffe3ff;
+    font-weight:900;
+    font-size:14px;
+    letter-spacing:.5px;
+    cursor:pointer;
+    box-shadow:0 4px 0 #2a0633, 0 6px 10px rgba(0,0,0,.4);
+    transition:transform .08s ease;
+  }
+  #rebirthBtn:hover:not(:disabled){transform:translateY(-2px);}
+  #rebirthBtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 2px 0 #2a0633;}
+  #rebirthBtn:disabled{opacity:.4;cursor:not-allowed;}
+
+  #resetBtn{
+    position:fixed;
+    bottom:6px;
+    right:8px;
+    font-size:10px;
+    background:transparent;
+    border:1px solid #ffffff55;
+    color:#ffffff88;
+    border-radius:8px;
+    padding:3px 8px;
+    cursor:pointer;
+  }
+
+  /* skins button */
+  #skinsBtn{
+    margin:0 10px 10px;
+    padding:8px;
+    border-radius:10px;
+    border:2px solid #8fdfff;
+    background:linear-gradient(180deg,#103a66,#0a2444);
+    color:#cdeeff;
+    font-weight:800;
+    font-size:13px;
+    cursor:pointer;
+    transition:transform .08s ease;
+  }
+  #skinsBtn:hover{transform:translateY(-2px);}
+
+  /* unlock toast */
+  #toastWrap{
+    position:fixed;
+    top:16px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:100;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    align-items:center;
+    pointer-events:none;
+  }
+  .toast{
+    background:linear-gradient(180deg,#1d3a63,#0e2148);
+    border:2px solid var(--gold);
+    border-radius:14px;
+    padding:10px 18px;
+    font-size:14px;
+    font-weight:800;
+    color:var(--gold);
+    box-shadow:0 6px 18px rgba(0,0,0,.5);
+    animation:toastIn .3s ease, toastOut .4s ease 2.6s forwards;
+  }
+  .toast span{display:block;font-size:11px;color:#cdeeff;font-weight:500;margin-top:2px;}
+  @keyframes toastIn{
+    0%{opacity:0;transform:translateY(-20px) scale(.9);}
+    100%{opacity:1;transform:translateY(0) scale(1);}
+  }
+  @keyframes toastOut{
+    0%{opacity:1;}
+    100%{opacity:0;transform:translateY(-10px);}
+  }
+
+  /* skins modal */
+  #modalOverlay{
+    position:fixed;
+    inset:0;
+    background:#000a;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:200;
+  }
+  #modalOverlay.open{display:flex;}
+  #skinsModal{
+    width:min(90vw,420px);
+    max-height:80vh;
+    overflow-y:auto;
+    background:linear-gradient(180deg,#0e2148,#081530);
+    border:2px solid var(--gold);
+    border-radius:16px;
+    padding:16px;
+  }
+  #skinsModal h3{
+    margin:0 0 10px;
+    text-align:center;
+    color:var(--gold);
+    font-size:18px;
+  }
+  .skinRow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px;
+    border-radius:10px;
+    border:1px solid #3a5fa0;
+    margin-bottom:8px;
+    cursor:pointer;
+    background:#13284f88;
+  }
+  .skinRow.active{border-color:var(--gold);background:#2a1f0688;}
+  .skinRow.locked{opacity:.4;cursor:not-allowed;}
+  .skinSwatch{width:28px;height:28px;border-radius:50%;flex-shrink:0;border:2px solid #fff4;}
+  .skinInfo{flex:1;}
+  .skinInfo .sName{font-weight:800;font-size:13px;}
+  .skinInfo .sReq{font-size:11px;color:#9fb3da;}
+  #modalCloseBtn{
+    display:block;
+    margin:10px auto 0;
+    padding:8px 20px;
+    border-radius:10px;
+    border:1px solid #ffffff66;
+    background:transparent;
+    color:#fff;
+    cursor:pointer;
+  }
+
+  /* achievements button */
+  #achBtn{
+    margin:0 10px 10px;
+    padding:8px;
+    border-radius:10px;
+    border:2px solid #ffd24a;
+    background:linear-gradient(180deg,#5a3d06,#2e1f03);
+    color:#ffe9b0;
+    font-weight:800;
+    font-size:13px;
+    cursor:pointer;
+    transition:transform .08s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  #achBtn:hover{transform:translateY(-2px);}
+  #dailyBtn, #prestigeShopBtn{
+    margin:0 10px 10px;
+    padding:8px;
+    border-radius:10px;
+    font-weight:800;
+    font-size:13px;
+    cursor:pointer;
+    transition:transform .08s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  #dailyBtn{
+    border:2px solid #7ec8ff;
+    background:linear-gradient(180deg,#0e3a66,#081e36);
+    color:#c8eaff;
+  }
+  #prestigeShopBtn{
+    border:2px solid #d4a0ff;
+    background:linear-gradient(180deg,#2d0d5a,#160629);
+    color:#eed4ff;
+  }
+  #dailyBtn:hover, #prestigeShopBtn:hover{transform:translateY(-2px);}
+  #dailyBadge{
+    background:#4fc3f7;
+    color:#001a2e;
+    border-radius:10px;
+    font-size:10px;
+    padding:1px 6px;
+    font-weight:900;
+  }
+
+  .dailyRow{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #3a5fa0;
+    margin-bottom:8px;
+    background:#13284f88;
+  }
+  .dailyRow.done{border-color:#4fc3f7;background:#001e3a88;}
+  .dailyRow .dTop{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;}
+  .dailyRow .dBar{height:8px;border-radius:5px;background:#0e2148;overflow:hidden;margin-top:2px;}
+  .dailyRow .dBarFill{height:100%;background:linear-gradient(90deg,#4fc3f7,#0d6aa8);transition:width .3s ease;}
+  .dailyRow .dSub{font-size:11px;color:#9fb3da;}
+  .dailyRow .dReward{font-size:11px;color:#9effb0;}
+
+  .prestigeRow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #5a3a8a;
+    margin-bottom:8px;
+    background:#1a0a2e88;
+    cursor:pointer;
+  }
+  .prestigeRow:hover:not(.maxed){background:#2d1050aa;}
+  .prestigeRow.maxed{opacity:.5;cursor:not-allowed;}
+  .prestigeRow .pIcon{font-size:22px;width:30px;text-align:center;flex-shrink:0;}
+  .prestigeRow .pInfo{flex:1;}
+  .prestigeRow .pName{font-weight:800;font-size:13px;color:#d4a0ff;}
+  .prestigeRow .pDesc{font-size:11px;color:#c0a0e0;}
+  .prestigeRow .pCost{font-size:12px;color:#eed4ff;font-weight:bold;margin-top:3px;}
+  .prestigeRow .pLvl{font-size:11px;color:#e0c0ff;}
+  #achBadge{
+    background:#ff5e5e;
+    color:#fff;
+    border-radius:10px;
+    font-size:10px;
+    padding:1px 6px;
+    font-weight:900;
+  }
+
+  .achRow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px;
+    border-radius:10px;
+    border:1px solid #3a5fa0;
+    margin-bottom:8px;
+    background:#13284f88;
+  }
+  .achRow.done{border-color:var(--gold);background:#2a1f0688;}
+  .achRow.locked{opacity:.45;}
+  .achIcon{font-size:22px;width:30px;text-align:center;flex-shrink:0;}
+  .achInfo{flex:1;}
+  .achInfo .aName{font-weight:800;font-size:13px;}
+  .achInfo .aDesc{font-size:11px;color:#9fb3da;}
+  .achInfo .aReward{font-size:11px;color:#9effb0;margin-top:2px;}
+
+  /* shop section headers */
+  .shopSection{
+    flex-shrink:0;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:#8fb3ec;
+    font-weight:800;
+    margin:6px 2px 0;
+    padding-top:6px;
+    border-top:1px solid #ffffff22;
+  }
+  .shopSection:first-child{border-top:none;padding-top:0;margin-top:0;}
+
+  /* golden crystal event */
+  .goldenCrystal{
+    position:absolute;
+    width:46px;
+    height:46px;
+    cursor:pointer;
+    z-index:30;
+    animation:goldenPulse 1s ease-in-out infinite, goldenIn .25s ease;
+    filter:drop-shadow(0 0 10px #ffe07a);
+  }
+  @keyframes goldenPulse{
+    0%,100%{transform:scale(1) rotate(0deg);}
+    50%{transform:scale(1.15) rotate(8deg);}
+  }
+  @keyframes goldenIn{
+    0%{opacity:0;transform:scale(.3);}
+    100%{opacity:1;transform:scale(1);}
+  }
+
+  /* frenzy banner */
+  #frenzyBanner{
+    position:fixed;
+    top:16px;
+    left:50%;
+    transform:translateX(-50%) translateY(-60px);
+    z-index:150;
+    background:linear-gradient(180deg,#ffb347,#c9690a);
+    border:2px solid #fff3c2;
+    border-radius:14px;
+    padding:8px 20px;
+    font-weight:900;
+    font-size:14px;
+    color:#3a1f00;
+    box-shadow:0 8px 20px rgba(0,0,0,.5);
+    transition:transform .3s ease;
+    pointer-events:none;
+  }
+  #frenzyBanner.show{transform:translateX(-50%) translateY(0);}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e0f3c">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<div id="toastWrap"></div>
+<div id="frenzyBanner">🔥 GOLDEN FRENZY! 6x earnings 🔥</div>
+<div id="modalOverlay">
+  <div id="skinsModal">
+    <h3 id="modalTitle">✨ Crystal Skins</h3>
+    <div id="skinsList"></div>
+    <div id="achList" style="display:none;"></div>
+    <div id="dailyList" style="display:none;"></div>
+    <div id="prestigeList" style="display:none;"></div>
+    <button id="modalCloseBtn">Close</button>
+  </div>
+</div>
+<div id="game">
+  <div id="main">
+    <div id="title">CRYSTAL<span>CLICKER</span></div>
+    <div id="stats">
+      <div>💎 <b id="coinCount">0</b></div>
+      <div>👆 <b id="perClick">1</b>/click</div>
+      <div>⏱️ <b id="perSec">0</b>/sec</div>
+      <div>✨ <b id="shardCount">0</b> shards</div>
+    </div>
+
+    <div id="clickBarWrap">
+      <div id="clickBarTrack"><div id="clickBarFill"></div></div>
+      <div id="clickBarLabel">Click to charge the multiplier!</div>
+    </div>
+
+    <div id="clickArea">
+      <div id="evoBadge">Raw Crystal</div>
+      <div id="playtimeCorner">⏳ Play Bonus<br><span id="playtimeMult">+0%</span></div>
+      <div id="streakCorner">🔥 Streak<br><span id="streakCount">0</span> days</div>
+      <div id="platform">
+        <div id="glow"></div>
+        <svg id="crystal" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#bdf0ff"/>
+              <stop offset="45%" stop-color="#4fc3f7"/>
+              <stop offset="100%" stop-color="#0d6aa8"/>
+            </linearGradient>
+          </defs>
+          <polygon points="100,10 160,90 130,250 70,250 40,90" fill="url(#cg)" stroke="#03335c" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="100,10 130,90 100,250 70,90" fill="#ffffff33"/>
+          <polygon points="100,10 160,90 130,90" fill="#ffffff55"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div id="sidePanel">
+    <div id="sidePanelTitle">⛏️ Upgrades</div>
+    <div id="qtyWrap">
+      <button id="qtyBtn">Buy: <span id="qtyLabel">1x</span> <span class="arrow">▾</span></button>
+      <div id="qtyDropdown"></div>
+    </div>
+    <div id="shop"></div>
+    <button id="skinsBtn">✨ Skins</button>
+    <button id="achBtn">🏆 Achievements <span id="achBadge" style="display:none;"></span></button>
+    <button id="dailyBtn">📅 Quests <span id="dailyBadge"></span></button>
+    <button id="prestigeShopBtn">🔮 Arcane Shop</button>
+    <div id="rebirthWrap">
+      <div id="rebirthInfo">Rebirth to earn <b id="rebirthGain">0</b> arcane shards.<br>Each shard gives +10% coins forever.</div>
+      <button id="rebirthBtn">🔮 Rebirth</button>
+    </div>
+  </div>
+</div>
+<button id="drawerToggle">⛏️</button>
+<button id="resetBtn">Reset</button>
+
+<script>
+(function(){
+  const coinEl = document.getElementById('coinCount');
+  const perClickEl = document.getElementById('perClick');
+  const perSecEl = document.getElementById('perSec');
+  const shardEl = document.getElementById('shardCount');
+  const crystal = document.getElementById('crystal');
+  const platform = document.getElementById('platform');
+  const evoBadge = document.getElementById('evoBadge');
+  const shop = document.getElementById('shop');
+  const rebirthBtn = document.getElementById('rebirthBtn');
+  const rebirthGainEl = document.getElementById('rebirthGain');
+
+  let state = {
+    coins: 0,
+    perClick: 1,
+    perSec: 0,
+    items: {},
+    shards: 0,
+    totalEarned: 0,
+    unlockedSkins: [0],
+    activeSkin: 0,
+    totalClicks: 0,
+    rebirthCount: 0,
+    achievementsDone: [],
+    achClickBonus: 0,
+    achAutoBonus: 0,
+    achMultBonus: 0,
+    dailySeed: 0,
+    dailyProgress: [0,0,0],
+    dailyDone: [false,false,false],
+    prestigeUpgrades: {},
+    lastSeen: 0,
+    streak: 0,
+    lastPlayDate: 0
+  };
+
+  let frenzyMult = 1;
+  let frenzyTimeout = null;
+  let playtimeMult = 0; // 0–0.5 (0%–50%)
+
+  function checkStreak(){
+    const today = getDailySeed();
+    const yesterday = (()=>{ const d=new Date(); d.setDate(d.getDate()-1); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); })();
+    if(state.lastPlayDate === today) return; // already counted today
+    if(state.lastPlayDate === yesterday) state.streak = (state.streak||0)+1;
+    else if(state.lastPlayDate !== today) state.streak = 1; // reset
+    state.lastPlayDate = today;
+  }
+
+  function streakMultiplier(){
+    return 1 + (state.streak||0)*0.05; // +5% per streak day
+  }
+
+  const SAVE_KEY = 'clicker_evolutivo_save_v1';
+
+  const evolutions = [
+    {threshold:0,       name:'Raw Crystal',      from:'#bdf0ff', mid:'#4fc3f7', to:'#0d6aa8'},
+    {threshold:2500,    name:'Polished Crystal',  from:'#d9ffe0', mid:'#4ad991', to:'#0a7a4d'},
+    {threshold:25000,   name:'Enchanted Gem',     from:'#ffe2f7', mid:'#e066c9', to:'#7a0a66'},
+    {threshold:250000,  name:'Arcane Core',       from:'#fff3c2', mid:'#ffcf3f', to:'#a86b00'},
+    {threshold:2500000, name:'Heart of the Realm',from:'#ffd6d6', mid:'#ff5e5e', to:'#8a0000'}
+  ];
+
+  const shopItems = [
+    {id:'finger',     name:'Trained Finger',   desc:'+1 per click',    baseCost:15,     kind:'click',      value:1,   cat:'Clicks'},
+    {id:'pick',       name:'Enchanted Pickaxe', desc:'+5 per click',    baseCost:200,    kind:'click',      value:5,   cat:'Clicks'},
+    {id:'gauntlet',   name:'Royal Gauntlet',    desc:'+20 per click',   baseCost:5000,   kind:'click',      value:20,  cat:'Clicks'},
+
+    {id:'apprentice', name:'Mining Apprentice', desc:'+1 coin/sec',     baseCost:50,     kind:'auto',       value:1,   cat:'Automatic'},
+    {id:'golem',      name:'Stone Golem',       desc:'+8 coins/sec',    baseCost:600,    kind:'auto',       value:8,   cat:'Automatic'},
+    {id:'wizard',     name:'Tower Wizard',      desc:'+25 coins/sec',   baseCost:3000,   kind:'auto',       value:25,  cat:'Automatic'},
+    {id:'dragon',     name:'Guardian Dragon',   desc:'+120 coins/sec',  baseCost:20000,  kind:'auto',       value:120, cat:'Automatic'},
+    {id:'castle',     name:'Enchanted Castle',  desc:'+600 coins/sec',  baseCost:100000, kind:'auto',       value:600, cat:'Automatic'},
+
+    {id:'crystalCore',name:'Crystal Core',      desc:'x1.5 click mult', baseCost:8000,   kind:'clickMult',  value:1.5, growth:3, cat:'Multipliers'},
+    {id:'goldenVein', name:'Golden Vein',        desc:'x1.5 auto mult',  baseCost:12000,  kind:'autoMult',   value:1.5, growth:3, cat:'Multipliers'},
+    {id:'royalSeal',  name:'Royal Seal',         desc:'x1.3 everything', baseCost:80000,  kind:'globalMult', value:1.3, growth:3, cat:'Multipliers'},
+  ];
+
+  shopItems.forEach(i=> state.items[i.id]=0);
+
+  function shardMultiplier(){
+    return 1 + state.shards*0.1;
+  }
+
+  function recomputeStats(){
+    const pb = getPrestigeBonuses();
+    let baseClick = 1 + pb.clickBonus, baseAuto = pb.autoBonus, clickMult = 1, autoMult = 1;
+    shopItems.forEach(item=>{
+      const lvl = state.items[item.id]||0;
+      if(lvl<=0) return;
+      if(item.kind==='click') baseClick += item.value*lvl;
+      else if(item.kind==='auto') baseAuto += item.value*lvl;
+      else if(item.kind==='clickMult') clickMult *= Math.pow(item.value, lvl);
+      else if(item.kind==='autoMult') autoMult *= Math.pow(item.value, lvl);
+      else if(item.kind==='globalMult'){ clickMult *= Math.pow(item.value, lvl); autoMult *= Math.pow(item.value, lvl); }
+    });
+    baseClick += state.achClickBonus||0;
+    baseAuto += state.achAutoBonus||0;
+    clickMult *= 1 + (state.achMultBonus||0);
+    autoMult *= 1 + (state.achMultBonus||0);
+    state.perClick = baseClick*clickMult;
+    state.perSec = baseAuto*autoMult;
+  }
+
+  function gainCoins(amount, extraMult){
+    const gained = amount*shardMultiplier()*frenzyMult*(extraMult||1)*(1+playtimeMult)*streakMultiplier();
+    state.coins += gained;
+    state.totalEarned += gained;
+    state.dailyEarned = (state.dailyEarned||0)+gained;
+    return gained;
+  }
+
+  function gainAutoCoins(amount){
+    const gained = amount*shardMultiplier()*frenzyMult*(1+playtimeMult)*streakMultiplier();
+    state.coins += gained;
+    state.totalEarned += gained;
+    state.dailyEarned = (state.dailyEarned||0)+gained;
+    state.dailyAutoEarned = (state.dailyAutoEarned||0)+gained;
+    return gained;
+  }
+
+  function costFor(item){
+    const lvl = state.items[item.id];
+    const r = item.growth || 1.16;
+    return Math.ceil(item.baseCost * Math.pow(r, lvl));
+  }
+
+  const buyOptions = [1,5,10,25,50,100];
+  let buyQty = 1;
+
+  function costForQty(item, qty){
+    const lvl = state.items[item.id];
+    const r = item.growth || 1.16;
+    const total = item.baseCost * Math.pow(r, lvl) * (Math.pow(r, qty)-1) / (r-1);
+    return isFinite(total) ? Math.ceil(total) : Infinity;
+  }
+
+  function fmt(n){
+    if(!isFinite(n)) return 'Too high!';
+    if(n<1000) return Math.floor(n).toString();
+    const units=['k','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc','QaDc','QiDc','SxDc','SpDc','OcDc'];
+    let u=-1;
+    while(n>=1000 && u<units.length-1){n/=1000;u++;}
+    if(n>=1000) return 'Too high!';
+    return n.toFixed(2)+units[u];
+  }
+
+  function checkUnlocks(){
+    evolutions.forEach((e, idx)=>{
+      if(state.coins >= e.threshold && !state.unlockedSkins.includes(idx)){
+        state.unlockedSkins.push(idx);
+        showToast(e.name);
+      }
+    });
+  }
+
+  function showToast(name, title){
+    const wrap = document.getElementById('toastWrap');
+    const t = document.createElement('div');
+    t.className='toast';
+    t.innerHTML = `${title || '🔓 Skin liberada!'}<span>${name}</span>`;
+    wrap.appendChild(t);
+    setTimeout(()=>t.remove(),3000);
+  }
+
+  function applyEvolutionVisual(){
+    const e = evolutions[state.activeSkin];
+    evoBadge.textContent = e.name;
+    const grad = document.querySelector('#cg');
+    grad.children[0].setAttribute('stop-color', e.from);
+    grad.children[1].setAttribute('stop-color', e.mid);
+    grad.children[2].setAttribute('stop-color', e.to);
+  }
+
+  function buildSkinsModal(){
+    const list = document.getElementById('skinsList');
+    list.innerHTML='';
+    evolutions.forEach((e, idx)=>{
+      const unlocked = state.unlockedSkins.includes(idx);
+      const row = document.createElement('div');
+      row.className = 'skinRow' + (idx===state.activeSkin?' active':'') + (unlocked?'':' locked');
+      row.innerHTML = `<div class="skinSwatch" style="background:linear-gradient(135deg, ${e.from}, ${e.mid}, ${e.to});"></div>
+        <div class="skinInfo">
+          <div class="sName">${e.name}</div>
+          <div class="sReq">${unlocked ? 'Unlocked' : 'Requires '+fmt(e.threshold)+' coins accumulated'}</div>
+        </div>`;
+      if(unlocked){
+        row.onclick = ()=>{
+          state.activeSkin = idx;
+          applyEvolutionVisual();
+          buildSkinsModal();
+          save();
+        };
+      }
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('skinsBtn').onclick = ()=>{
+    openModal('✨ Crystal Skins','skinsList');
+    buildSkinsModal();
+  };
+
+  document.getElementById('achBtn').onclick = ()=>{
+    openModal('🏆 Achievements','achList');
+    buildAchModal();
+  };
+
+  function scheduleGoldenCrystal(){
+    const pb = getPrestigeBonuses();
+    const base = 180000 - pb.goldenDelay;
+    const delay = Math.max(30000, base) + Math.random()*60000;
+    setTimeout(()=>{
+      spawnGoldenCrystal();
+      scheduleGoldenCrystal();
+    }, delay);
+  }
+  scheduleGoldenCrystal();
+  document.getElementById('drawerToggle').onclick = ()=>{
+    const sp = document.getElementById('sidePanel');
+    const isOpen = sp.classList.toggle('open');
+    document.getElementById('drawerToggle').textContent = isOpen ? '✕' : '⛏️';
+  };
+
+  // close drawer when tapping outside panel on mobile
+  document.getElementById('clickArea').addEventListener('click', ()=>{
+    const sp = document.getElementById('sidePanel');
+    if(sp.classList.contains('open')){
+      sp.classList.remove('open');
+      document.getElementById('drawerToggle').textContent = '⛏️';
+    }
+  });
+  document.getElementById('modalCloseBtn').onclick = ()=>{
+    document.getElementById('modalOverlay').classList.remove('open');
+  };
+  document.getElementById('modalOverlay').addEventListener('click',(e)=>{
+    if(e.target.id==='modalOverlay') document.getElementById('modalOverlay').classList.remove('open');
+  });
+
+  function buildShop(){
+    shop.innerHTML='';
+    let lastCat = null;
+    shopItems.forEach(item=>{
+      if(item.cat !== lastCat){
+        const header = document.createElement('div');
+        header.className = 'shopSection';
+        header.textContent = item.cat;
+        shop.appendChild(header);
+        lastCat = item.cat;
+      }
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.id = 'item-'+item.id;
+      div.innerHTML = `<div class="name">${item.name}</div>
+        <div class="desc">${item.desc}</div>
+        <div class="cost">💎 <span class="costNum"></span></div>
+        <span class="lvlNum">0</span>`;
+      div.onclick = ()=>buy(item);
+      shop.appendChild(div);
+    });
+  }
+
+  function refreshShop(){
+    shopItems.forEach(item=>{
+      const div = document.getElementById('item-'+item.id);
+      if(!div) return;
+      const lvl = state.items[item.id];
+      const maxed = lvl >= getUpgradeMax();
+      const cost = maxed ? Infinity : costForQty(item, Math.min(buyQty, getUpgradeMax() - lvl));
+      const affordable = !maxed && isFinite(cost) && state.coins >= cost;
+      div.classList.toggle('disabled', !affordable);
+      const costNum = div.querySelector('.costNum');
+      const newCost = maxed ? 'MAXED' : (isFinite(cost) ? fmt(cost) : '(Too high!)');
+      if(costNum.textContent !== newCost) costNum.textContent = newCost;
+      const lvlNum = div.querySelector('.lvlNum');
+      const newLvl = String(lvl);
+      if(lvlNum.textContent !== newLvl) lvlNum.textContent = newLvl;
+    });
+  }
+
+  const UPGRADE_BASE_MAX = 2500;
+  function getUpgradeMax(){ return UPGRADE_BASE_MAX + (state.prestigeUpgrades.capExpand||0)*500; }
+
+  function buy(item){
+    const currentLvl = state.items[item.id];
+    const cap = getUpgradeMax();
+    if(currentLvl >= cap) return;
+    const qty = Math.min(buyQty, cap - currentLvl);
+    const cost = costForQty(item, qty);
+    if(!isFinite(cost) || state.coins < cost) return;
+    state.coins -= cost;
+    state.items[item.id] += qty;
+    state.dailyBuys = (state.dailyBuys||0)+qty;
+    recomputeStats();
+    updateUI();
+    save();
+  }
+
+  function buildQtyDropdown(){
+    const dd = document.getElementById('qtyDropdown');
+    dd.innerHTML='';
+    buyOptions.forEach(q=>{
+      const opt = document.createElement('div');
+      opt.className = 'qtyOption' + (q===buyQty?' selected':'');
+      opt.textContent = q+'x';
+      opt.onclick = ()=>{
+        buyQty = q;
+        document.getElementById('qtyLabel').textContent = q+'x';
+        document.getElementById('qtyWrap').classList.remove('open');
+        buildQtyDropdown();
+        refreshShop();
+      };
+      dd.appendChild(opt);
+    });
+  }
+  buildQtyDropdown();
+
+  document.getElementById('qtyBtn').onclick = (e)=>{
+    e.stopPropagation();
+    document.getElementById('qtyWrap').classList.toggle('open');
+  };
+  document.addEventListener('click', ()=>{
+    document.getElementById('qtyWrap').classList.remove('open');
+  });
+
+  function rebirthGain(){
+    return Math.floor(Math.sqrt(state.totalEarned/50000));
+  }
+
+  function updateUI(){
+    coinEl.textContent = fmt(state.coins);
+    perClickEl.textContent = fmt(state.perClick);
+    perSecEl.textContent = fmt(state.perSec);
+    shardEl.textContent = state.shards;
+    document.getElementById('streakCount').textContent = state.streak||0;
+    document.getElementById('playtimeMult').textContent = '+'+Math.floor(playtimeMult*100)+'%';
+    checkUnlocks();
+    checkAchievements();
+    applyEvolutionVisual();
+    refreshShop();
+    const gain = rebirthGain();
+    rebirthGainEl.textContent = gain;
+    rebirthBtn.disabled = gain<1;
+  }
+
+  function spawnFloat(amount, x, y){
+    const f = document.createElement('div');
+    f.className='floatNum';
+    f.textContent = '+'+fmt(amount);
+    f.style.left = x+'px';
+    f.style.top = y+'px';
+    platform.appendChild(f);
+    setTimeout(()=>f.remove(),900);
+  }
+
+  // ===== CLICK MULTIPLIER BAR =====
+  const CLICK_BAR_STEP = 1/150;
+  const CLICK_BAR_BONUS_DURATION = 7000;
+  const CLICK_BAR_IDLE_MS = 100;
+  const CLICK_BAR_DECAY_INTERVAL = 100;
+  const CLICK_BAR_DECAY_AMOUNT = 0.005;
+  let clickBarProgress = 0;
+  let clickBarActive = false;
+  let clickBarTimeout = null;
+  let lastClickTime = 0;
+
+  function updateClickBarUI(){
+    const fill = document.getElementById('clickBarFill');
+    const track = document.getElementById('clickBarTrack');
+    const label = document.getElementById('clickBarLabel');
+    fill.style.width = Math.min(100, clickBarProgress*100)+'%';
+    if(clickBarActive){
+      track.classList.add('active');
+      label.classList.add('activeLabel');
+      label.textContent = '⚡ x2 click active!';
+    } else {
+      track.classList.remove('active');
+      label.classList.remove('activeLabel');
+      label.textContent = 'Click to charge the multiplier!';
+    }
+  }
+
+  function advanceClickBar(){
+    lastClickTime = Date.now();
+    if(clickBarActive) return;
+    const pb = getPrestigeBonuses();
+    const needed = Math.max(10, 150 - pb.barReduction);
+    clickBarProgress += 1/needed;
+    if(clickBarProgress >= 1){
+      clickBarProgress = 1;
+      activateClickBarBonus();
+    }
+    updateClickBarUI();
+  }
+
+
+  let decayTimer = null;
+
+  function scheduleDecay(){
+    clearTimeout(decayTimer);
+    decayTimer = setTimeout(decayTick, CLICK_BAR_IDLE_MS);
+  }
+
+  function decayTick(){
+    if(!clickBarActive && clickBarProgress>0){
+      const pb = getPrestigeBonuses();
+      clickBarProgress = Math.max(0, clickBarProgress - CLICK_BAR_DECAY_AMOUNT*pb.decayMult);
+      updateClickBarUI();
+    }
+    decayTimer = setTimeout(decayTick, CLICK_BAR_DECAY_INTERVAL);
+  }
+
+  function doCrystalClick(x, y){
+    const extraMult = clickBarActive ? 2 : 1;
+    const gained = gainCoins(state.perClick, extraMult);
+    state.totalClicks++;
+    state.dailyClicks = (state.dailyClicks||0)+1;
+    crystal.classList.remove('bump'); void crystal.offsetWidth; crystal.classList.add('bump');
+    spawnFloat(gained, x, y);
+    advanceClickBar();
+    scheduleDecay();
+    updateUI();
+    save();
+  }
+
+  crystal.addEventListener('click', (e)=>{
+    const rect = platform.getBoundingClientRect();
+    doCrystalClick(e.clientX-rect.left, e.clientY-rect.top);
+  });
+
+  let lastSpaceClick = 0;
+  document.addEventListener('keydown', (e)=>{
+    if(e.code === 'Space'){
+      e.preventDefault();
+      if(e.repeat) return; // ignore auto-repeat from holding the key down
+      const now = Date.now();
+      if(now - lastSpaceClick < 50) return; // 0.05s cooldown per click
+      lastSpaceClick = now;
+      const rect = platform.getBoundingClientRect();
+      doCrystalClick(rect.width/2, rect.height/2);
+    }
+  });
+
+  setInterval(()=>{
+    if(state.perSec>0){
+      gainAutoCoins(state.perSec/10);
+      updateUI();
+    }
+  },100);
+
+  setInterval(save, 5000);
+
+  function save(){
+    localStorage_safe_set(SAVE_KEY, JSON.stringify(state));
+  }
+  function load(){
+    const raw = localStorage_safe_get(SAVE_KEY);
+    if(raw){
+      try{
+        const parsed = JSON.parse(raw);
+        state = Object.assign(state, parsed);
+      }catch(e){}
+    }
+  }
+  // in-memory fallback since artifacts can't use localStorage reliably
+  let memStore = {};
+  function localStorage_safe_set(k,v){ memStore[k]=v; }
+  function localStorage_safe_get(k){ return memStore[k]; }
+
+  rebirthBtn.onclick = ()=>{
+    const gain = rebirthGain();
+    if(gain<1) return;
+    if(!confirm(`Rebirthing will reset your coins and upgrades, but you'll gain ${gain} arcane shards (+${gain*10}% coins forever). Continue?`)) return;
+    state.shards += gain;
+    state.coins = 0;
+    state.totalEarned = 0;
+    state.rebirthCount++;
+    shopItems.forEach(i=> state.items[i.id]=0);
+    recomputeStats();
+    updateUI();
+    save();
+  };
+
+  document.getElementById('resetBtn').onclick = ()=>{
+    if(confirm('Reset all progress, including arcane shards, skins, achievements and quests?')){
+      state = {
+        coins:0, perClick:1, perSec:0, items:{}, shards:0, totalEarned:0,
+        unlockedSkins:[0], activeSkin:0, totalClicks:0, rebirthCount:0,
+        achievementsDone:[], achClickBonus:0, achAutoBonus:0, achMultBonus:0,
+        dailySeed:0, dailyProgress:[0,0,0], dailyDone:[false,false,false],
+        prestigeUpgrades:{}, lastSeen:Date.now(),
+        dailyClicks:0, dailyEarned:0, dailyBuys:0, dailyAutoEarned:0, dailyX2:0,
+        streak:0, lastPlayDate:0
+      };
+      shopItems.forEach(i=> state.items[i.id]=0);
+      prestigeItems.forEach(p=> state.prestigeUpgrades[p.id]=0);
+      frenzyMult = 1;
+      checkDailySeedReset();
+      recomputeStats();
+      updateUI();
+    }
+  };
+
+  // ===== ACHIEVEMENTS =====
+  const achievements = [
+    {id:'click_100',    icon:'👆', name:'Tired Finger',       desc:'Click 100 times',              reward:'+5 per click',
+      cond:s=>s.totalClicks>=100,    apply:s=>{s.achClickBonus+=5;}},
+    {id:'click_1000',   icon:'✋', name:'Iron Fist',           desc:'Click 1,000 times',            reward:'+20 per click',
+      cond:s=>s.totalClicks>=1000,   apply:s=>{s.achClickBonus+=20;}},
+    {id:'click_10000',  icon:'💪', name:'Click Legend',        desc:'Click 10,000 times',           reward:'+100 per click',
+      cond:s=>s.totalClicks>=10000,  apply:s=>{s.achClickBonus+=100;}},
+    {id:'coins_10k',    icon:'💎', name:'Small Fortune',       desc:'Accumulate 10k coins',         reward:'+5% to everything',
+      cond:s=>s.coins>=10000,        apply:s=>{s.achMultBonus+=0.05;}},
+    {id:'coins_100k',   icon:'👑', name:'Royal Wealth',        desc:'Accumulate 100k coins',        reward:'+10% to everything',
+      cond:s=>s.coins>=100000,       apply:s=>{s.achMultBonus+=0.10;}},
+    {id:'coins_1M',     icon:'🏰', name:'Kingdom Treasure',    desc:'Accumulate 1M coins',          reward:'+15% to everything',
+      cond:s=>s.coins>=1000000,      apply:s=>{s.achMultBonus+=0.15;}},
+    {id:'buy_50_total', icon:'🛒', name:'Compulsive Buyer',    desc:'Buy 50 upgrades total',        reward:'+10 coins/sec',
+      cond:s=>Object.values(s.items).reduce((a,b)=>a+b,0)>=50,  apply:s=>{s.achAutoBonus+=10;}},
+    {id:'buy_200_total',icon:'📦', name:'Mine Mogul',          desc:'Buy 200 upgrades total',       reward:'+50 coins/sec',
+      cond:s=>Object.values(s.items).reduce((a,b)=>a+b,0)>=200, apply:s=>{s.achAutoBonus+=50;}},
+    {id:'max_item_50',  icon:'⛏️', name:'Specialist',          desc:'Get 50 levels in one upgrade', reward:'+8% to everything',
+      cond:s=>Object.values(s.items).some(v=>v>=50),             apply:s=>{s.achMultBonus+=0.08;}},
+    {id:'rebirth_1',    icon:'🔮', name:'First Rebirth',        desc:'Rebirth for the first time',   reward:'+10% to everything',
+      cond:s=>s.rebirthCount>=1,     apply:s=>{s.achMultBonus+=0.10;}},
+    {id:'rebirth_5',    icon:'🌀', name:'Eternal Cycle',        desc:'Rebirth 5 times',              reward:'+25% to everything',
+      cond:s=>s.rebirthCount>=5,     apply:s=>{s.achMultBonus+=0.25;}},
+    {id:'all_skins',    icon:'🌈', name:'Crystal Collector',    desc:'Unlock all skins',             reward:'+50% to everything',
+      cond:s=>s.unlockedSkins.length>=evolutions.length, apply:s=>{s.achMultBonus+=0.50;}},
+  ];
+
+  function checkAchievements(){
+    let unlockedNew = false;
+    achievements.forEach(a=>{
+      if(!state.achievementsDone.includes(a.id) && a.cond(state)){
+        state.achievementsDone.push(a.id);
+        a.apply(state);
+        showToast(a.name, '🏆 Achievement unlocked!');
+        unlockedNew = true;
+      }
+    });
+    if(unlockedNew) recomputeStats();
+    const pending = achievements.length - state.achievementsDone.length;
+    const badge = document.getElementById('achBadge');
+    if(pending>0){ badge.style.display='inline-block'; badge.textContent = state.achievementsDone.length+'/'+achievements.length; }
+    else { badge.style.display='inline-block'; badge.textContent = '✓'; }
+  }
+
+  function buildAchModal(){
+    const list = document.getElementById('achList');
+    list.innerHTML='';
+    achievements.forEach(a=>{
+      const done = state.achievementsDone.includes(a.id);
+      const row = document.createElement('div');
+      row.className = 'achRow' + (done?' done':' locked');
+      row.innerHTML = `<div class="achIcon">${done?a.icon:'🔒'}</div>
+        <div class="achInfo">
+          <div class="aName">${a.name}</div>
+          <div class="aDesc">${a.desc}</div>
+          <div class="aReward">Recompensa: ${a.reward}</div>
+        </div>`;
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('achBtn').onclick = ()=>{
+    document.getElementById('modalTitle').textContent = '🏆 Conquistas';
+    document.getElementById('skinsList').style.display = 'none';
+    document.getElementById('achList').style.display = 'block';
+    buildAchModal();
+    document.getElementById('modalOverlay').classList.add('open');
+  };
+
+  // ===== GOLDEN CRYSTAL EVENT =====
+  function showToastFrenzyAware(){ /* placeholder kept for clarity */ }
+
+  function activateFrenzy(){
+    frenzyMult = 6;
+    const banner = document.getElementById('frenzyBanner');
+    banner.classList.add('show');
+    clearTimeout(frenzyTimeout);
+    frenzyTimeout = setTimeout(()=>{
+      frenzyMult = 1;
+      banner.classList.remove('show');
+    }, 15000);
+  }
+
+  // ===== OFFLINE EARNINGS =====
+  function checkOfflineEarnings(){
+    if(!state.lastSeen || state.perSec<=0) return;
+    const elapsed = Math.min((Date.now()-state.lastSeen)/1000, 3600*8);
+    if(elapsed<5) return;
+    const earned = state.perSec * elapsed * getPrestigeBonuses().offlineMult;
+    gainCoins(earned);
+    showToast('When you were offline, you gained: '+fmt(earned), '⏰ Welcome back!');
+  }
+
+  // ===== PARTICLES ON x2 ACTIVATION =====
+  function spawnBarParticles(){
+    const area = document.getElementById('clickArea');
+    const cx = area.clientWidth/2;
+    const cy = area.clientHeight/2;
+    for(let i=0;i<24;i++){
+      const p = document.createElement('div');
+      p.style.cssText = `position:absolute;width:${6+Math.random()*6}px;height:${6+Math.random()*6}px;
+        border-radius:50%;background:${Math.random()>.5?'#ffce4a':'#fff3a0'};
+        left:${cx}px;top:${cy}px;pointer-events:none;z-index:20;`;
+      const angle = (i/24)*Math.PI*2;
+      const speed = 60+Math.random()*80;
+      const dx = Math.cos(angle)*speed;
+      const dy = Math.sin(angle)*speed;
+      area.appendChild(p);
+      p.animate([
+        {transform:'translate(-50%,-50%) scale(1)',opacity:1},
+        {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(0)`,opacity:0}
+      ],{duration:700+Math.random()*300,easing:'ease-out',fill:'forwards'})
+        .onfinish = ()=>p.remove();
+    }
+  }
+
+  function activateClickBarBonus(){
+    clickBarActive = true;
+    state.dailyX2 = (state.dailyX2||0)+1;
+    spawnBarParticles();
+    updateClickBarUI();
+    clearTimeout(clickBarTimeout);
+    clickBarTimeout = setTimeout(()=>{
+      clickBarActive = false;
+      clickBarProgress = 0;
+      updateClickBarUI();
+    }, CLICK_BAR_BONUS_DURATION);
+  }
+
+  // ===== GOLDEN CRYSTAL MINI-GAME =====
+  function spawnGoldenCrystal(){
+    if(document.querySelector('.goldenCrystal')) return;
+    const el = document.createElement('div');
+    el.className = 'goldenCrystal';
+    el.innerHTML = `<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="100,10 160,90 130,250 70,250 40,90" fill="#ffd24a" stroke="#a86b00" stroke-width="6" stroke-linejoin="round"/>
+      <polygon points="100,10 130,90 100,250 70,90" fill="#fff7cc99"/>
+    </svg>`;
+
+    // counter badge
+    const badge = document.createElement('div');
+    badge.style.cssText = 'position:absolute;top:-8px;right:-8px;background:#ff5e5e;color:#fff;'+
+      'border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;'+
+      'font-size:13px;font-weight:900;pointer-events:none;';
+    badge.textContent = '5';
+    el.appendChild(badge);
+
+    const areaRect = document.getElementById('clickArea').getBoundingClientRect();
+    const margin = 60;
+    el.style.left = (margin + Math.random()*(areaRect.width-margin*2))+'px';
+    el.style.top  = (margin + Math.random()*(areaRect.height-margin*2))+'px';
+
+    let clicks = 0;
+    const needed = 5;
+    const deadline = setTimeout(()=>{ if(clicks<needed) el.remove(); }, 7000);
+
+    el.onclick = (ev)=>{
+      ev.stopPropagation();
+      clicks++;
+      badge.textContent = needed-clicks;
+      el.style.filter = `drop-shadow(0 0 ${8+clicks*4}px #ffe07a)`;
+      if(clicks >= needed){
+        clearTimeout(deadline);
+        const mult = 1 + clicks*0.5; // 5 clicks = 3.5x, could go higher if they click extra
+        const base = (state.perSec*30 + state.perClick*20) + 50;
+        const bonus = base * mult;
+        activateFrenzy();
+        gainCoins(bonus);
+        showToast('+'+fmt(bonus*shardMultiplier())+' coins (x'+mult.toFixed(1)+')', '✨ Golden Crystal!');
+        el.remove();
+        updateUI();
+        save();
+      }
+    };
+    document.getElementById('clickArea').appendChild(el);
+  }
+
+  // ===== DAILY QUESTS =====
+  const dailyTemplates = [
+    {id:'clicks', icon:'👆', name:'Clicker',      desc:n=>`Click ${fmt(n)} times`,              targets:[100,500,1000,2500,5000],
+      progress:s=>s.dailyClicks||0,     reward:n=>`+${fmt(n*5)} coins`,          rewardApply:(s,n)=>{ gainCoins(n*5); }},
+    {id:'earn',   icon:'💎', name:'Earner',        desc:n=>`Earn ${fmt(n)} coins`,              targets:[1000,10000,100000,500000,1000000],
+      progress:s=>s.dailyEarned||0,     reward:n=>`+${fmt(n*0.1)} bonus coins`,  rewardApply:(s,n)=>{ gainCoins(n*0.1); }},
+    {id:'buy',    icon:'🛒', name:'Shopper',       desc:n=>`Buy ${n} upgrades`,                 targets:[5,20,50,100,200],
+      progress:s=>s.dailyBuys||0,       reward:()=>'+5% multiplier (1 min)',     rewardApply:()=>{ frenzyMult=Math.max(frenzyMult,1.5); setTimeout(()=>{frenzyMult=1;},60000); }},
+    {id:'auto',   icon:'⏱️', name:'Passive',       desc:n=>`Accumulate ${fmt(n)} passive coins`,targets:[500,5000,50000,200000,1000000],
+      progress:s=>s.dailyAutoEarned||0, reward:n=>`+${fmt(n*0.05)} coins`,       rewardApply:(s,n)=>{ gainCoins(n*0.05); }},
+    {id:'crystals',icon:'✨', name:'Charger',      desc:n=>`Activate x2 ${n} times`,            targets:[1,3,5,10,20],
+      progress:s=>s.dailyX2||0,         reward:n=>`+${n*2} arcane shards`,       rewardApply:(s,n)=>{ s.shards+=n*2; }},
+  ];
+
+  function getDailySeed(){
+    const d = new Date();
+    return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
+  }
+
+  function getDailyQuests(){
+    const seed = getDailySeed();
+    const rng = (s)=>{ let x=s; return ()=>{ x=(x*1664525+1013904223)&0xffffffff; return Math.abs(x)/0x7fffffff; }; };
+    const r = rng(seed);
+    const quests = [];
+    const used = new Set();
+    while(quests.length<3){
+      const t = dailyTemplates[Math.floor(r()*dailyTemplates.length)];
+      if(used.has(t.id)) continue;
+      used.add(t.id);
+      const target = t.targets[Math.floor(r()*t.targets.length)];
+      quests.push({...t, target});
+    }
+    return quests;
+  }
+
+  function checkDailySeedReset(){
+    const today = getDailySeed();
+    if(state.dailySeed !== today){
+      state.dailySeed = today;
+      state.dailyProgress = [0,0,0];
+      state.dailyDone = [false,false,false];
+      state.dailyClicks = 0;
+      state.dailyEarned = 0;
+      state.dailyBuys = 0;
+      state.dailyAutoEarned = 0;
+      state.dailyX2 = 0;
+    }
+  }
+
+  function buildDailyModal(){
+    checkDailySeedReset();
+    const quests = getDailyQuests();
+    const list = document.getElementById('dailyList');
+    list.innerHTML = '';
+    quests.forEach((q,i)=>{
+      const prog = Math.min(q.progress(state), q.target);
+      const pct = prog/q.target*100;
+      const done = state.dailyDone[i];
+      const row = document.createElement('div');
+      row.className = 'dailyRow'+(done?' done':'');
+      row.innerHTML = `<div class="dTop">${q.icon} ${q.name} ${done?'✅':''}</div>
+        <div class="dSub">${q.desc(q.target)} (${fmt(prog)}/${fmt(q.target)})</div>
+        <div class="dBar"><div class="dBarFill" style="width:${pct}%"></div></div>
+        <div class="dReward">🎁 ${q.reward(q.target)}</div>`;
+      if(prog>=q.target && !done){
+        const btn = document.createElement('button');
+        btn.textContent = 'Collect!';
+        btn.style.cssText = 'margin-top:4px;padding:4px 10px;border-radius:8px;border:1px solid #4fc3f7;background:#0a2a44;color:#c8eaff;cursor:pointer;font-weight:800;font-size:12px;';
+        btn.onclick = ()=>{
+          state.dailyDone[i]=true;
+          q.rewardApply(state,q.target);
+          recomputeStats(); updateUI(); save();
+          buildDailyModal();
+        };
+        row.appendChild(btn);
+      }
+      list.appendChild(row);
+    });
+    // badge
+    const quests2 = getDailyQuests();
+    const collectable = quests2.filter((q,i)=>q.progress(state)>=q.target && !state.dailyDone[i]).length;
+    const badge = document.getElementById('dailyBadge');
+    badge.textContent = collectable>0?collectable:'';
+    badge.style.display = collectable>0?'inline-block':'none';
+  }
+
+  document.getElementById('dailyBtn').onclick = ()=>{
+    openModal('📅 Daily Quests','dailyList');
+    buildDailyModal();
+  };
+
+  // ===== PRESTIGE SHOP =====
+  const prestigeItems = [
+    {id:'barSpeed',    icon:'⚡', name:'Swift Bar',        desc:'Reduces clicks to fill bar by 10',      maxLvl:12,
+      cost:lvl=>(lvl+1)*3, effect:()=>{}},
+    {id:'decaySlow',   icon:'🛡️', name:'Slow Decay',       desc:'-0.1% decay per level',                 maxLvl:4,
+      cost:lvl=>(lvl+1)*5, effect:()=>{}},
+    {id:'offlineBoost',icon:'⏰', name:'Offline Mining',    desc:'+1% offline gain per level (base 5%)', maxLvl:15,
+      cost:lvl=>(lvl+1)*4, effect:()=>{}},
+    {id:'goldenFreq',  icon:'💛', name:'Crystal Magnet',   desc:'Reduces Golden Crystal interval by 10s', maxLvl:10,
+      cost:lvl=>(lvl+1)*6, effect:()=>{}},
+    {id:'clickBonus',  icon:'👆', name:'Sacred Touch',     desc:'+10 base click per level',               maxLvl:20,
+      cost:lvl=>(lvl+1)*2, effect:()=>{}},
+    {id:'autoBonus',   icon:'⚙️', name:'Arcane Engine',    desc:'+5 base auto per level',                 maxLvl:20,
+      cost:lvl=>(lvl+1)*2, effect:()=>{}},
+    {id:'capExpand',   icon:'📈', name:'Expanded Limits',  desc:'+500 upgrade cap per level (base 2,500)',maxLvl:15,
+      cost:lvl=>(lvl+1)*8, effect:()=>{}},
+  ];
+  prestigeItems.forEach(p=>{ if(!state.prestigeUpgrades[p.id]) state.prestigeUpgrades[p.id]=0; });
+
+  function getPrestigeBonuses(){
+    const pu = state.prestigeUpgrades||{};
+    return {
+      barReduction: (pu.barSpeed||0)*10,
+      decayMult: 1-(pu.decaySlow||0)*0.001,
+      offlineMult: 0.05 + (pu.offlineBoost||0)*0.01,
+      goldenDelay: (pu.goldenFreq||0)*10000,
+      clickBonus: (pu.clickBonus||0)*10,
+      autoBonus: (pu.autoBonus||0)*5,
+    };
+  }
+
+  function buildPrestigeModal(){
+    const list = document.getElementById('prestigeList');
+    list.innerHTML='';
+    prestigeItems.forEach(p=>{
+      const lvl = state.prestigeUpgrades[p.id]||0;
+      const maxed = lvl>=p.maxLvl;
+      const cost = p.cost(lvl);
+      const canAfford = state.shards>=cost;
+      const row = document.createElement('div');
+      row.className = 'prestigeRow'+(maxed?' maxed':'');
+      row.innerHTML = `<div class="pIcon">${p.icon}</div>
+        <div class="pInfo">
+          <div class="pName">${p.name}</div>
+          <div class="pDesc">${p.desc}</div>
+          <div class="pLvl">Level ${lvl}/${p.maxLvl}</div>
+          <div class="pCost">${maxed?'MAXED':'✨ '+cost+' shards'}</div>
+        </div>`;
+      if(!maxed){
+        row.style.opacity = canAfford?'1':'.5';
+        row.onclick = ()=>{
+          if(state.shards<cost) return;
+          state.shards-=cost;
+          state.prestigeUpgrades[p.id]=(state.prestigeUpgrades[p.id]||0)+1;
+          recomputeStats(); updateUI(); save();
+          buildPrestigeModal();
+        };
+      }
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('prestigeShopBtn').onclick = ()=>{
+    openModal('🔮 Loja Arcana','prestigeList');
+    buildPrestigeModal();
+  };
+
+  function openModal(title, showId){
+    document.getElementById('modalTitle').textContent = title;
+    ['skinsList','achList','dailyList','prestigeList'].forEach(id=>{
+      document.getElementById(id).style.display = id===showId?'block':'none';
+    });
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  // playtime multiplier: +1% per minute, max 100%
+  setInterval(()=>{
+    if(playtimeMult < 0.5){
+      playtimeMult = Math.min(0.5, playtimeMult + 0.01);
+      document.getElementById('playtimeMult').textContent = '+'+Math.floor(playtimeMult*100)+'%';
+    }
+  }, 60000);
+
+  prestigeItems.forEach(p=>{ if(!state.prestigeUpgrades) state.prestigeUpgrades={}; if(state.prestigeUpgrades[p.id]===undefined) state.prestigeUpgrades[p.id]=0; });
+  checkDailySeedReset();
+  checkStreak();
+  checkOfflineEarnings();
+  state.lastSeen = Date.now();
+  setInterval(()=>{ state.lastSeen = Date.now(); save(); }, 10000);
+
+  buildShop();
+  recomputeStats();
+  updateClickBarUI();
+  buildDailyModal();
+  updateUI();
+})();
+
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('service-worker.js');
+  });
+}
+</script>
+</body>
+</html>
